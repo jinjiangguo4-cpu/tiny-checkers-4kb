@@ -94,3 +94,31 @@ def start_board():
 def sq_name(s):
  r,c=R[s];return chr(97+c)+str(8-r)
 def move_str(v):return "".join(sq_name(s) for s in v)
+
+import json,os,urllib.request
+U=os.environ["MAKEFUN_ENV_URL"]
+def P(p,b):
+ q=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
+ return json.loads(urllib.request.urlopen(q).read())
+def ES(n):
+ return (7-(int(n[1])-1))*4+(ord(n[0])-97)//2
+def BLD(pos):
+ f=pos.split();b=[0]*32
+ for i,ch in enumerate(f[0]):
+  b[(7-i//4)*4+i%4]={"b":-1,"B":-2,"w":1,"W":2}.get(ch,0)
+ return b,(1 if f[1]=="w" else -1)
+def MV(b,w,legal):
+ if len(legal)==1:return legal[0]
+ B=-10**9;z=legal[0];a=-10**9
+ for m in legal:
+  v=[ES(m[i:i+2]) for i in range(0,len(m),2)]
+  x=-N(A(b,v,w),-w,6,-10**9,-a)
+  if x>B:B=x;z=m
+  if B>a:a=B
+ return z
+while True:
+ g=P("/game",{})
+ if g["status"]=="done":break
+ while g["status"]=="your_move":
+  b,w=BLD(g["position"])
+  g=P("/move",{"game":g["game"],"move":MV(b,w,g["legal_moves"])})
